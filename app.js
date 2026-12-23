@@ -31,7 +31,7 @@ const I18N = {
     },
     step3: {
       title: "Anteprima",
-      hint: "Traccia completa in grigio, tratto coperto dal video in evidenza. Riproduci il video per vedere la posizione avanzare sulla mappa, affiancata in tempo reale — il modo più veloce per accorgersi a occhio se offset e durata sono giusti.",
+      hint: "In rosa il tratto coperto dal video, sulla mappa e sul profilo altimetrico. Riproduci il video: se la posizione sulla mappa non coincide con quello che vedi, correggi l'offset.",
       offsetLabel: "Offset di sincronizzazione (secondi)",
       rateLabel: "Velocità video",
       rateNormal: "1× (normale)",
@@ -53,19 +53,19 @@ const I18N = {
     step4: {
       title: "Sincronizza e scarica",
       crop: {
-        title: "Ritaglia il GPX sulla durata del video",
+        title: "Ritaglia il GPX",
         hintHtml: "La scelta più semplice: produce un <code>.gpx</code> più piccolo, tagliato esattamente sulla finestra del video, con un punto interpolato a inizio e fine.",
         btn: "Ritaglia GPX",
         download: "Scarica GPX ritagliato",
       },
       fix: {
-        title: "In alternativa: correggi l'orario del video",
+        title: "Correggi l'orario del video",
         hint: 'Il GPX resta intero, senza alcun ritaglio. Viene invece corretto il "creation time" nei metadati del container MP4, in modo che l\'inizio del video combaci con l\'inizio + offset impostati sopra.',
         btn: "Correggi orario video",
         download: "Scarica video con orario corretto",
       },
       embed: {
-        title: "Oppure: incorpora il GPS nel video (come le GoPro)",
+        title: "Incorpora il GPS nel video",
         hint: 'Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato.',
         btn: "Incorpora traccia GPS (CAMM)",
         download: "Scarica video con GPS incorporato",
@@ -152,7 +152,7 @@ const I18N = {
     },
     step3: {
       title: "Preview",
-      hint: "Full track in gray, the stretch covered by the video highlighted. Play the video to watch the position move on the map alongside it in real time — the quickest way to spot by eye whether offset and duration are right.",
+      hint: "The stretch covered by the video is pink, on the map and on the elevation profile. Play the video: if the position on the map doesn't match what you see, adjust the offset.",
       offsetLabel: "Sync offset (seconds)",
       rateLabel: "Playback speed",
       rateNormal: "1× (normal)",
@@ -174,19 +174,19 @@ const I18N = {
     step4: {
       title: "Sync and download",
       crop: {
-        title: "Crop the GPX to the video's duration",
+        title: "Crop the GPX",
         hintHtml: "The simplest choice: produces a smaller <code>.gpx</code>, cut exactly to the video's window, with an interpolated point at the start and end.",
         btn: "Crop GPX",
         download: "Download cropped GPX",
       },
       fix: {
-        title: "Or: fix the video's timestamp",
+        title: "Fix the video's timestamp",
         hint: 'The GPX stays whole, no cropping at all. Instead, the "creation time" in the MP4 container\'s metadata gets corrected, so the video\'s start matches the start + offset set above.',
         btn: "Fix video timestamp",
         download: "Download video with fixed timestamp",
       },
       embed: {
-        title: "Or: embed GPS in the video (like GoPro does)",
+        title: "Embed GPS in the video",
         hint: 'Adds a "CAMM" data track to the video (the open standard Google defined, also used by Insta360/Ricoh, read natively by Mapillary) with the GPS points from the selected window. Video and audio are not re-encoded, and the GPX file stays whole and unmodified.',
         btn: "Embed GPS track (CAMM)",
         download: "Download video with embedded GPS",
@@ -1053,7 +1053,9 @@ const embedBtn = document.getElementById("embedBtn");
 const embedStatus = document.getElementById("embedStatus");
 const embedDownloadBtn = document.getElementById("embedDownloadBtn");
 const timelineEl = document.getElementById("timeline");
-const timelineWindowEl = document.getElementById("timelineWindow");
+const profilePath = document.getElementById("profilePath");
+const profileWindow = document.getElementById("profileWindow");
+const profileCursor = document.getElementById("profileCursor");
 const timelineFullStart = document.getElementById("timelineFullStart");
 const timelineFullEnd = document.getElementById("timelineFullEnd");
 
@@ -1167,7 +1169,23 @@ function getWindowFromInputs() {
   return { start, end };
 }
 
-/** Redraws the full-span/current-window bar right below the preview, live as inputs change. */
+/** Draws the ride's elevation over time (a flat band when the GPX has no elevation). */
+function renderProfile(points) {
+  const first = points[0].time;
+  const span = (points[points.length - 1].time - first) || 1;
+  const withEle = downsample(points.filter((p) => Number.isFinite(p.ele)), 1000);
+  const eles = withEle.map((p) => p.ele);
+  const min = Math.min(...eles), range = Math.max(...eles) - min;
+  if (withEle.length < 2 || range === 0) {
+    profilePath.setAttribute("d", "M0 60H1000V100H0Z");
+    return;
+  }
+  const x = (p) => (((p.time - first) / span) * 1000).toFixed(1);
+  const line = withEle.map((p) => `L${x(p)} ${(85 - ((p.ele - min) / range) * 75).toFixed(1)}`).join("");
+  profilePath.setAttribute("d", `M${x(withEle[0])} 100${line}V100Z`);
+}
+
+/** Redraws the video's stretch on the profile, live as inputs change. */
 function updateTimelineBar() {
   if (!gpxPointsRange) { timelineEl.hidden = true; return; }
   const win = getWindowFromInputs();
@@ -1176,8 +1194,8 @@ function updateTimelineBar() {
   const fullSpan = (gpxPointsRange.last - gpxPointsRange.first) || 1; // single-point GPX
   const winStartPct = Math.max(0, Math.min(100, ((win.start - gpxPointsRange.first) / fullSpan) * 100));
   const winEndPct = Math.max(0, Math.min(100, ((win.end - gpxPointsRange.first) / fullSpan) * 100));
-  timelineWindowEl.style.left = winStartPct + "%";
-  timelineWindowEl.style.width = Math.max(0.5, winEndPct - winStartPct) + "%";
+  profileWindow.setAttribute("x", winStartPct * 10);
+  profileWindow.setAttribute("width", Math.max(5, (winEndPct - winStartPct) * 10));
   timelineFullStart.textContent = formatIso(gpxPointsRange.first);
   timelineFullEnd.textContent = formatIso(gpxPointsRange.last);
   timelineEl.hidden = false;
@@ -1271,15 +1289,15 @@ function updateWindowHighlight() {
   if (endPos) latlngs.push([endPos.lat, endPos.lon]);
   if (latlngs.length < 2) return;
 
-  windowPolyline = L.polyline(latlngs, { color: "#2563eb", weight: 4 }).addTo(map);
+  windowPolyline = L.polyline(latlngs, { color: "#d6246e", weight: 5 }).addTo(map);
   if (startPos) {
     startMarker = L.circleMarker([startPos.lat, startPos.lon], {
-      radius: 6, color: "#15803d", fillColor: "#15803d", fillOpacity: 1,
+      radius: 6, color: "#d6246e", fillColor: "#ffffff", fillOpacity: 1,
     }).addTo(map).bindTooltip(t("map.startTooltip"));
   }
   if (endPos) {
     endMarker = L.circleMarker([endPos.lat, endPos.lon], {
-      radius: 6, color: "#b91c1c", fillColor: "#b91c1c", fillOpacity: 1,
+      radius: 6, color: "#d6246e", fillColor: "#d6246e", fillOpacity: 1,
     }).addTo(map).bindTooltip(t("map.endTooltip"));
   }
 }
@@ -1302,6 +1320,10 @@ function syncLiveMarkerFromVideo() {
   if (!win) return;
   const t = new Date(win.start.getTime() + videoPreview.currentTime * 1000);
   updateLiveMarker(positionAtTime(gpxAllPoints, t));
+  const { first, last } = gpxPointsRange;
+  const x = Math.max(0, Math.min(1000, ((t - first) / ((last - first) || 1)) * 1000));
+  profileCursor.setAttribute("x1", x);
+  profileCursor.setAttribute("x2", x);
 }
 
 videoPreview.addEventListener("timeupdate", syncLiveMarkerFromVideo);
@@ -1418,6 +1440,7 @@ gpxInput.addEventListener("change", async () => {
     );
 
     renderFullTrack(gpxAllPoints);
+    renderProfile(gpxAllPoints);
     updateWindowHighlight();
     updateTimelineBar();
     syncLiveMarkerFromVideo();

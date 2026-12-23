@@ -55,7 +55,8 @@ più adatto a dove poi userai il risultato, senza mai lasciare il browser:
 4. **Mappa e anteprima**: appena il GPX è caricato, l'intera traccia viene disegnata su una
    mappa Leaflet; il tratto corrispondente alla finestra video corrente viene evidenziato e si
    aggiorna a ogni modifica di inizio/durata/offset. Riproducendo l'anteprima video, un
-   marcatore avanza sulla mappa nella posizione interpolata corrispondente all'istante corrente.
+   marcatore avanza sulla mappa nella posizione interpolata corrispondente all'istante corrente. Sotto
+   c'è il profilo altimetrico dell'uscita, con in rosa il tratto coperto dal video.
 5. **Esportazione**, tre strade indipendenti (vedi sopra "Perché esiste" per quando usare quale):
    - *Ritaglio GPX*: la traccia viene tagliata sulla finestra `[inizio, inizio + durata]`,
      inserendo un punto **interpolato linearmente** (lat/lon/elevazione e i campi numerici

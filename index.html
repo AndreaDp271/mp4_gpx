@@ -15,11 +15,6 @@
      their own (see .icon in style.css) so they pick up currentColor and stay theme-aware. -->
 <svg hidden aria-hidden="true" style="position:absolute; width:0; height:0;">
   <defs>
-    <symbol id="icon-map" viewBox="0 0 24 24">
-      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-      <line x1="8" y1="2" x2="8" y2="18"/>
-      <line x1="16" y1="6" x2="16" y2="22"/>
-    </symbol>
     <symbol id="icon-video" viewBox="0 0 24 24">
       <rect x="1" y="5" width="15" height="14" rx="2"/>
       <polygon points="23 7 16 12 23 17 23 7"/>
@@ -27,10 +22,6 @@
     <symbol id="icon-map-pin" viewBox="0 0 24 24">
       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
       <circle cx="12" cy="10" r="3"/>
-    </symbol>
-    <symbol id="icon-eye" viewBox="0 0 24 24">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-      <circle cx="12" cy="12" r="3"/>
     </symbol>
     <symbol id="icon-scissors" viewBox="0 0 24 24">
       <circle cx="6" cy="6" r="3"/>
@@ -42,11 +33,6 @@
     <symbol id="icon-clock" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9.5"/>
       <polyline points="12 7 12 12 15.5 14"/>
-    </symbol>
-    <symbol id="icon-satellite" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="2.3"/>
-      <ellipse cx="12" cy="12" rx="10" ry="4"/>
-      <ellipse cx="12" cy="12" rx="4" ry="10" transform="rotate(60 12 12)"/>
     </symbol>
     <symbol id="icon-download" viewBox="0 0 24 24">
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -82,7 +68,6 @@
     </button>
   </div>
   <h1>
-    <svg class="icon logo-icon" aria-hidden="true"><use href="#icon-map"></use></svg>
     GPX / Video Sync
   </h1>
   <p class="subtitle" data-i18n="header.subtitle">Allinea una traccia GPX (Garmin, Strava, telefono...) a un video: ritagliala sulla sua durata, correggi l'orario nei metadati del video, o incorpora il GPS direttamente nel file MP4 — come fanno GoPro e Insta360. Tutto nel tuo browser: nessun file lascia il tuo computer.</p>
@@ -90,7 +75,7 @@
 
 <main>
   <section class="card" id="step-video">
-    <h2><span class="step-num">1</span> <span data-i18n="step1.title">Video</span></h2>
+    <h2><span class="step-num"></span> <span data-i18n="step1.title">Video</span></h2>
     <label class="file-drop">
       <svg class="icon" aria-hidden="true"><use href="#icon-video"></use></svg>
       <input type="file" id="videoInput" accept="video/mp4,.mp4">
@@ -112,7 +97,7 @@
   </section>
 
   <section class="card" id="step-gpx">
-    <h2><span class="step-num">2</span> <span data-i18n="step2.title">Traccia GPX</span></h2>
+    <h2><span class="step-num"></span> <span data-i18n="step2.title">Traccia GPX</span></h2>
     <label class="file-drop">
       <svg class="icon" aria-hidden="true"><use href="#icon-map-pin"></use></svg>
       <input type="file" id="gpxInput" accept=".gpx,application/gpx+xml">
@@ -122,8 +107,8 @@
   </section>
 
   <section class="card" id="step-preview" hidden>
-    <h2><span class="step-num">3</span> <span data-i18n="step3.title">Anteprima</span> <svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></h2>
-    <p class="hint" data-i18n="step3.hint" style="margin-top: 0;">Traccia completa in grigio, tratto coperto dal video in evidenza. Riproduci il video per vedere la posizione avanzare sulla mappa, affiancata in tempo reale — il modo più veloce per accorgersi a occhio se offset e durata sono giusti.</p>
+    <h2><span class="step-num"></span> <span data-i18n="step3.title">Anteprima</span></h2>
+    <p class="hint" data-i18n="step3.hint">In rosa il tratto coperto dal video, sulla mappa e sul profilo altimetrico. Riproduci il video: se la posizione sulla mappa non coincide con quello che vedi, correggi l'offset.</p>
     <div class="preview-grid">
       <div class="preview-col">
         <video id="videoPreview" controls hidden></video>
@@ -131,6 +116,18 @@
       </div>
       <div class="preview-col">
         <div id="map"></div>
+      </div>
+      <div id="timeline" class="timeline" hidden>
+        <svg class="profile" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <clipPath id="profileClip"><rect id="profileWindow" y="0" height="100"/></clipPath>
+          <path id="profilePath" d="M0 60H1000V100H0Z"/>
+          <use href="#profilePath" class="profile-video" clip-path="url(#profileClip)"/>
+          <line id="profileCursor" y1="0" y2="100" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="timeline-labels">
+          <span id="timelineFullStart"></span>
+          <span id="timelineFullEnd"></span>
+        </div>
       </div>
     </div>
 
@@ -149,21 +146,12 @@
         </select>
       </label>
       <div id="offsetHint" class="hint offset-hint"></div>
-      <div id="timeline" class="timeline" hidden>
-        <div class="timeline-track">
-          <div class="timeline-window" id="timelineWindow"></div>
-        </div>
-        <div class="timeline-labels">
-          <span id="timelineFullStart"></span>
-          <span id="timelineFullEnd"></span>
-        </div>
-      </div>
     </div>
   </section>
 
   <section class="card" id="step-tools" hidden>
-    <h2><span class="step-num">4</span> <span data-i18n="tools.title">Strumenti video (facoltativi)</span></h2>
-    <p class="hint" data-i18n="tools.hint" style="margin-top: 0;"></p>
+    <h2><span class="step-num"></span> <span data-i18n="tools.title">Strumenti video (facoltativi)</span></h2>
+    <p class="hint" data-i18n="tools.hint"></p>
     <div class="field-grid">
       <label>
         <span data-i18n="tools.left">Taglia a sinistra</span>
@@ -222,11 +210,11 @@
   </section>
 
   <section class="card" id="step-crop">
-    <h2><span class="step-num">5</span> <span data-i18n="step4.title">Sincronizza e scarica</span></h2>
+    <h2><span class="step-num"></span> <span data-i18n="step4.title">Sincronizza e scarica</span></h2>
 
     <div class="export-option">
-      <h3><svg class="icon" aria-hidden="true"><use href="#icon-scissors"></use></svg> <span data-i18n="step4.crop.title">Ritaglia il GPX sulla durata del video</span></h3>
-      <p class="hint" data-i18n-html="step4.crop.hintHtml" style="margin-top: 0;">La scelta più semplice: produce un <code>.gpx</code> più piccolo, tagliato esattamente sulla finestra del video, con un punto interpolato a inizio e fine.</p>
+      <h3><span data-i18n="step4.crop.title">Ritaglia il GPX</span></h3>
+      <p class="hint" data-i18n-html="step4.crop.hintHtml">La scelta più semplice: produce un <code>.gpx</code> più piccolo, tagliato esattamente sulla finestra del video, con un punto interpolato a inizio e fine.</p>
       <button id="cropBtn" disabled>
         <svg class="icon" aria-hidden="true"><use href="#icon-scissors"></use></svg>
         <span data-i18n="step4.crop.btn">Ritaglia GPX</span>
@@ -239,8 +227,8 @@
     </div>
 
     <div class="export-option">
-      <h3><svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg> <span data-i18n="step4.fix.title">In alternativa: correggi l'orario del video</span></h3>
-      <p class="hint" data-i18n="step4.fix.hint" style="margin-top: 0;">Il GPX resta intero, senza alcun ritaglio. Viene invece corretto il "creation time" nei metadati del container MP4, in modo che l'inizio del video combaci con l'inizio + offset impostati sopra.</p>
+      <h3><span data-i18n="step4.fix.title">Correggi l'orario del video</span></h3>
+      <p class="hint" data-i18n="step4.fix.hint">Il GPX resta intero, senza alcun ritaglio. Viene invece corretto il "creation time" nei metadati del container MP4, in modo che l'inizio del video combaci con l'inizio + offset impostati sopra.</p>
       <button id="fixVideoBtn" disabled>
         <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
         <span data-i18n="step4.fix.btn">Correggi orario video</span>
@@ -253,10 +241,10 @@
     </div>
 
     <div class="export-option">
-      <h3><svg class="icon" aria-hidden="true"><use href="#icon-satellite"></use></svg> <span data-i18n="step4.embed.title">Oppure: incorpora il GPS nel video (come le GoPro)</span></h3>
-      <p class="hint" data-i18n="step4.embed.hint" style="margin-top: 0;">Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato.</p>
+      <h3><span data-i18n="step4.embed.title">Incorpora il GPS nel video</span></h3>
+      <p class="hint" data-i18n="step4.embed.hint">Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato.</p>
       <button id="embedBtn" disabled>
-        <svg class="icon" aria-hidden="true"><use href="#icon-satellite"></use></svg>
+        <svg class="icon" aria-hidden="true"><use href="#icon-map-pin"></use></svg>
         <span data-i18n="step4.embed.btn">Incorpora traccia GPS (CAMM)</span>
       </button>
       <div id="embedStatus" class="status"></div>

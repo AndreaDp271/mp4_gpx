@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 
-const MIME = { html: "text/html", js: "text/javascript", css: "text/css" };
+const MIME = { html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2" };
 const server = createServer(async (req, res) => {
   const path = req.url === "/" ? "/index.html" : req.url;
   try {
