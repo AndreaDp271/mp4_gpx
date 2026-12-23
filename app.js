@@ -36,6 +36,20 @@ const I18N = {
       rateLabel: "Velocità video",
       rateNormal: "1× (normale)",
     },
+    tools: {
+      title: "Strumenti video (facoltativi)",
+      hint: "Ritaglia i lati dell'inquadratura, accorcia il video o togli l'audio. La zona scurita nell'anteprima qui sopra è quella che verrà eliminata. Il video viene ricodificato sul tuo computer: può volerci parecchio per file lunghi. Usa questi strumenti prima di incorporare il GPS: le tracce dati già presenti nel video (es. telemetria GoPro) vanno perse.",
+      left: "Taglia a sinistra", right: "Taglia a destra", top: "Taglia sopra", bottom: "Taglia sotto",
+      trimStart: "Inizia da (secondi o mm:ss)", trimEnd: "Finisci a (secondi o mm:ss)",
+      useCurrent: "Usa il punto attuale del video",
+      mute: "Togli l'audio (es. rumore del vento)",
+      btn: "Elabora video", cancel: "Annulla", progress: "Avanzamento",
+      download: "Scarica video elaborato", use: "Usa questo video per la sincronizzazione",
+      size: (v) => `Dimensioni: ${v.from} → ${v.to} pixel`,
+      working: (v) => `Elaborazione in corso… ${v.percent}% (lascia aperta questa scheda)`,
+      canceled: "Elaborazione annullata.",
+      done: (v) => `Fatto: ${v.width}×${v.height}, ${v.duration} s, ${v.mb} MB.`,
+    },
     step4: {
       title: "Sincronizza e scarica",
       crop: {
@@ -52,7 +66,7 @@ const I18N = {
       },
       embed: {
         title: "Oppure: incorpora il GPS nel video (come le GoPro)",
-        hint: 'Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato. Funziona solo se il box "moov" del file è l\'ultimo (tipico di GoPro/DJI/action cam); per i file "faststart" (moov all\'inizio) non è supportato.',
+        hint: 'Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato.',
         btn: "Incorpora traccia GPS (CAMM)",
         download: "Scarica video con GPS incorporato",
       },
@@ -65,6 +79,7 @@ const I18N = {
       mvhdDetected: (v) => `Rilevato dal container MP4: inizio ${v.start}, durata ${v.duration} s.`,
       editListWarning: (v) => `\nAttenzione: trovate edit-list con offset non nullo (${v.offsets} unità) — l'inizio effettivo potrebbe differire leggermente.`,
       mvhdFallbackDuration: (v) => `mvhd non leggibile: durata (${v.duration} s) presa dal player. Inserisci l'inizio manualmente.`,
+      mvhdNoDate: (v) => `Durata ${v.duration} s. Il file non contiene la data di ripresa (tipico dei video esportati da un editor): inserisci l'inizio manualmente.`,
       mvhdUnreadable: "Impossibile leggere mvhd. Inserisci inizio e durata manualmente.",
       readingGpx: "Lettura del GPX in corso…",
       gpxLoaded: (v) => `${v.count} trackpoint, dal ${v.first} al ${v.last}.`,
@@ -91,15 +106,13 @@ const I18N = {
       noPointsInWindowEmbed: "Nessun punto GPX trovato nella finestra del video: controlla inizio/durata/offset.",
       moovNotFoundSimple: "Box 'moov' non trovato.",
       moovNotFoundAnalyze: "Box 'moov' non trovato: il file potrebbe non essere un MP4 valido o è ancora in fase di scrittura.",
-      moovNotLast:
-        "Il box 'moov' (l'indice del file: tracce e posizione di ogni campione audio/video) non è l'ultimo blocco del file, " +
-        "ma precede i dati audio/video veri e propri (layout 'faststart'/web-optimized, tipico di video passati per un editor " +
-        "o esportati per lo streaming). Per aggiungere la traccia GPS senza ricodificare, questo strumento può solo accodare " +
-        "dati in fondo al file — operazione sicura solo se 'moov' è già l'ultimo blocco, perché altrimenti farlo crescere " +
-        "sposterebbe i dati audio/video esistenti invalidandone gli offset e corromperebbe il video. " +
-        "Puoi: 1) ri-muxare il file per spostare 'moov' in fondo, es. con `ffmpeg -i input.mp4 -c copy output.mp4` " +
-        "(senza -movflags faststart) e ritentare su quel file; oppure 2) usare 'Correggi orario video' + GPX intero, " +
-        "che non richiede questo layout.",
+      fragmentedMp4: "MP4 frammentato (box 'mvex'): l'incorporazione del GPS non è supportata. Passalo prima dagli strumenti video, che lo riscrivono in formato normale.",
+      brokenEnd: "Il file non termina con un box MP4 completo (registrazione interrotta?): accodare la traccia GPS lo corromperebbe. Passalo prima dagli strumenti video.",
+      invalidTrim: "Taglio non valido: la fine deve essere dopo l'inizio ed entro la durata del video.",
+      toolsNothing: "Niente da fare: sposta almeno un cursore, imposta un taglio o togli l'audio.",
+      toolsUnsupported: "Questo browser non supporta WebCodecs: usa una versione recente di Chrome o Edge.",
+      toolsCodec: "Questo browser non riesce a decodificare o ricodificare il video. Prova con Chrome o Edge aggiornati.",
+      toolsAudio: "L'audio di questo video non può essere convertito dal browser. Spunta \"Togli l'audio\" per procedere senza.",
     },
     warn: {
       windowOutsideGpx: (v) =>
@@ -144,6 +157,20 @@ const I18N = {
       rateLabel: "Playback speed",
       rateNormal: "1× (normal)",
     },
+    tools: {
+      title: "Video tools (optional)",
+      hint: "Crop the sides of the frame, shorten the video, or remove the audio. The darkened area in the preview above is what gets removed. The video is re-encoded on your computer, which can take a while for long files. Use these tools before embedding GPS: data tracks already in the video (e.g. GoPro telemetry) are lost.",
+      left: "Crop left", right: "Crop right", top: "Crop top", bottom: "Crop bottom",
+      trimStart: "Start at (seconds or mm:ss)", trimEnd: "End at (seconds or mm:ss)",
+      useCurrent: "Use the video's current position",
+      mute: "Remove audio (e.g. wind noise)",
+      btn: "Process video", cancel: "Cancel", progress: "Progress",
+      download: "Download processed video", use: "Use this video for syncing",
+      size: (v) => `Size: ${v.from} → ${v.to} pixels`,
+      working: (v) => `Processing… ${v.percent}% (keep this tab open)`,
+      canceled: "Processing canceled.",
+      done: (v) => `Done: ${v.width}×${v.height}, ${v.duration} s, ${v.mb} MB.`,
+    },
     step4: {
       title: "Sync and download",
       crop: {
@@ -160,7 +187,7 @@ const I18N = {
       },
       embed: {
         title: "Or: embed GPS in the video (like GoPro does)",
-        hint: 'Adds a "CAMM" data track to the video (the open standard Google defined, also used by Insta360/Ricoh, read natively by Mapillary) with the GPS points from the selected window. Video and audio are not re-encoded, and the GPX file stays whole and unmodified. Only works when the file\'s "moov" box is last (typical of GoPro/DJI/action cams); not supported for "faststart" files (moov at the start).',
+        hint: 'Adds a "CAMM" data track to the video (the open standard Google defined, also used by Insta360/Ricoh, read natively by Mapillary) with the GPS points from the selected window. Video and audio are not re-encoded, and the GPX file stays whole and unmodified.',
         btn: "Embed GPS track (CAMM)",
         download: "Download video with embedded GPS",
       },
@@ -173,6 +200,7 @@ const I18N = {
       mvhdDetected: (v) => `Detected from the MP4 container: start ${v.start}, duration ${v.duration} s.`,
       editListWarning: (v) => `\nWarning: found edit lists with a non-zero offset (${v.offsets} units) — the actual start may differ slightly.`,
       mvhdFallbackDuration: (v) => `mvhd unreadable: duration (${v.duration} s) taken from the player. Enter the start manually.`,
+      mvhdNoDate: (v) => `Duration ${v.duration} s. The file has no recording date (typical of videos exported from an editor): enter the start manually.`,
       mvhdUnreadable: "Unable to read mvhd. Enter start and duration manually.",
       readingGpx: "Reading GPX…",
       gpxLoaded: (v) => `${v.count} trackpoints, from ${v.first} to ${v.last}.`,
@@ -199,15 +227,13 @@ const I18N = {
       noPointsInWindowEmbed: "No GPX point found in the video's window: check start/duration/offset.",
       moovNotFoundSimple: "'moov' box not found.",
       moovNotFoundAnalyze: "'moov' box not found: the file might not be a valid MP4, or it's still being written.",
-      moovNotLast:
-        "The 'moov' box (the file's index: tracks and the position of every audio/video sample) isn't the file's last " +
-        "block — it comes before the actual audio/video data (a 'faststart'/web-optimized layout, typical of videos that " +
-        "went through an editor or were exported for streaming). To add the GPS track without re-encoding, this tool can " +
-        "only append data at the end of the file — safe only when 'moov' is already the last block, because otherwise " +
-        "growing it would shift the existing audio/video data and invalidate its offsets, corrupting the video. You can: " +
-        "1) remux the file to move 'moov' to the end, e.g. with `ffmpeg -i input.mp4 -c copy output.mp4` (without " +
-        "-movflags faststart) and retry on that file; or 2) use 'Fix video timestamp' + the whole GPX instead, which " +
-        "doesn't need this layout.",
+      fragmentedMp4: "Fragmented MP4 ('mvex' box): embedding GPS isn't supported. Run it through the video tools first, which rewrite it as a regular MP4.",
+      brokenEnd: "The file doesn't end on a complete MP4 box (interrupted recording?): appending the GPS track would corrupt it. Run it through the video tools first.",
+      invalidTrim: "Invalid trim: the end must come after the start and within the video's duration.",
+      toolsNothing: "Nothing to do: move at least one slider, set a trim, or remove the audio.",
+      toolsUnsupported: "This browser doesn't support WebCodecs: use a recent version of Chrome or Edge.",
+      toolsCodec: "This browser can't decode or re-encode this video. Try an up-to-date Chrome or Edge.",
+      toolsAudio: "The browser can't convert this video's audio. Tick \"Remove audio\" to go ahead without it.",
     },
     warn: {
       windowOutsideGpx: (v) =>
@@ -371,22 +397,38 @@ function readBoxHeader(dv, offset, limit) {
   return { type, offset, size, headerLen };
 }
 
+/** Reads the top-level box header at `offset`; `openEnded` marks a size-0 box, which runs to the end of the file. */
+async function readTopLevelBox(file, offset) {
+  const dv = new DataView(await readSlice(file, offset, 16));
+  const box = readBoxHeader(dv, 0, dv.byteLength);
+  if (!box) return null;
+  const openEnded = dv.getUint32(0) === 0;
+  return { ...box, offset, openEnded, size: openEnded ? file.size - offset : box.size };
+}
+
 /** Scan top-level boxes of the file until `targetType` is found. Only reads box headers. */
 async function findTopLevelBox(file, targetType) {
   let offset = 0;
-  const fileSize = file.size;
-  while (offset < fileSize) {
-    const buf = await readSlice(file, offset, 16);
-    const dv = new DataView(buf);
-    const box = readBoxHeader(dv, 0, buf.byteLength);
+  while (offset < file.size) {
+    const box = await readTopLevelBox(file, offset);
     if (!box) break;
     if (box.type === targetType) {
       return { offset: offset + box.headerLen, size: box.size - box.headerLen, boxOffset: offset };
     }
-    if (box.size <= 0) break;
     offset += box.size;
   }
   return null;
+}
+
+/** True if new boxes can be appended: the last box is complete and has an explicit size. */
+async function canAppendBoxes(file) {
+  let offset = 0;
+  while (offset < file.size) {
+    const box = await readTopLevelBox(file, offset);
+    if (!box || box.openEnded) return false;
+    offset += box.size;
+  }
+  return offset === file.size;
 }
 
 function parseMvhd(dv, pos, headerLen) {
@@ -407,7 +449,8 @@ function parseMvhd(dv, pos, headerLen) {
     timescale = dv.getUint32(p); p += 4;
     duration = dv.getUint32(p); p += 4;
   }
-  const creationDate = new Date((MP4_EPOCH_OFFSET_SECONDS + creationTime) * 1000);
+  // 0 means "not set" (common in editor exports), not a video shot in 1904.
+  const creationDate = creationTime ? new Date((MP4_EPOCH_OFFSET_SECONDS + creationTime) * 1000) : null;
   return { creationDate, timescale, duration, durationSeconds: duration / timescale, creationTimeOffset, creationTimeSize };
 }
 
@@ -623,7 +666,9 @@ function cropGpxDoc(doc, startTime, endTime) {
       return null;
     };
 
-    if (startTime > points[0].time) {
+    const hasPointAt = (t) => points.some((p) => p.time.getTime() === t.getTime());
+
+    if (startTime > points[0].time && !hasPointAt(startTime)) {
       const bracket = findBracket(startTime);
       if (bracket) {
         newPoints.push({ node: interpolatePoint(doc, bracket[0], bracket[1], startTime), time: startTime });
@@ -632,19 +677,17 @@ function cropGpxDoc(doc, startTime, endTime) {
     }
 
     for (const p of points) {
-      if (p.time > startTime && p.time < endTime) {
+      if (p.time >= startTime && p.time <= endTime) {
         newPoints.push({ node: p.el, time: p.time });
       }
     }
 
-    if (endTime < points[points.length - 1].time) {
+    if (endTime < points[points.length - 1].time && !hasPointAt(endTime)) {
       const bracket = findBracket(endTime);
       if (bracket) {
         newPoints.push({ node: interpolatePoint(doc, bracket[0], bracket[1], endTime), time: endTime });
         stats.interpolatedPoints++;
       }
-    } else if (points[points.length - 1].time <= endTime && points[points.length - 1].time >= startTime) {
-      // last real point already within [start, end] and equals segment end — nothing to append
     }
 
     if (newPoints.length === 0) {
@@ -679,17 +722,18 @@ function cropGpxDoc(doc, startTime, endTime) {
 
 function serializeGpx(doc) {
   const xml = new XMLSerializer().serializeToString(doc);
-  return '<?xml version="1.0" encoding="UTF-8"?>\n' + xml;
+  // Chrome already emits the declaration when the source had one; a second one makes the file invalid.
+  return xml.startsWith("<?xml") ? xml : '<?xml version="1.0" encoding="UTF-8"?>\n' + xml;
 }
 
 /* ---------------------------------------------------------------------- */
 /* CAMM track embedding (Camera Motion Metadata — same open format Google */
 /* defined for Street View, natively read by Mapillary/Insta360/etc.)     */
 /* Adds a GPS-only ('MIN_GPS') camm track built from the full GPX, without */
-/* re-encoding or touching any existing track. Only supported when 'moov' */
-/* is the last top-level box (true for typical GoPro/DJI/action-cam MP4s), */
-/* since then the new mdat+moov can simply replace it at the file's tail   */
-/* without shifting — and invalidating — any existing sample offset.       */
+/* re-encoding or moving any existing sample. When 'moov' is the last box   */
+/* it is replaced at the file's tail; otherwise (faststart) the old one is */
+/* renamed to 'free' in place and the new one is appended, so every        */
+/* existing sample offset stays valid in both cases.                       */
 /* ---------------------------------------------------------------------- */
 
 function concatBytes(parts) {
@@ -797,13 +841,27 @@ function buildCammTkhd(trackId, creationTime, modificationTime) {
   return mkBox("tkhd", parts);
 }
 
-function buildCammTrak({ trackId, mediaTimescale, sampleCount, sampleSize, chunkOffset, deltas, creationTime, modificationTime }) {
+/** Edit list that delays the track by `delay`: used when the GPX starts after the video does. */
+function buildCammEdts(delay, duration) {
+  const rate = beU32(0x00010000);
+  return mkBox("edts", [mkBox("elst", [
+    beU32(0), beU32(2),
+    beU32(delay), beU32(0xFFFFFFFF), rate, // media_time -1: empty edit
+    beU32(duration), beU32(0), rate,
+  ])]);
+}
+
+function buildCammTrak({ trackId, movieTimescale, startDelaySeconds, mediaTimescale, sampleCount, sampleSize, chunkOffset, deltas, creationTime, modificationTime }) {
   const mediaDuration = deltas.reduce((a, b) => a + b, 0);
   const tkhd = buildCammTkhd(trackId, creationTime, modificationTime);
   const mdhd = buildCammMdhd(mediaTimescale, mediaDuration, creationTime, modificationTime);
   const hdlr = buildCammHdlr();
   const minf = mkBox("minf", [buildCammDinf(), buildCammStbl(sampleCount, sampleSize, chunkOffset, deltas)]);
-  return mkBox("trak", [tkhd, mkBox("mdia", [mdhd, hdlr, minf])]);
+  const toMovie = (seconds) => Math.round(seconds * movieTimescale);
+  const edts = startDelaySeconds > 0
+    ? [buildCammEdts(toMovie(startDelaySeconds), toMovie(mediaDuration / mediaTimescale))]
+    : [];
+  return mkBox("trak", [tkhd, ...edts, mkBox("mdia", [mdhd, hdlr, minf])]);
 }
 
 /** Scans a moov buffer for the highest existing track_ID, so the new camm track gets an unused one. */
@@ -877,11 +935,16 @@ function buildCammSamplesFromGpx(points, windowStart, windowEnd) {
   return samples;
 }
 
-/** Assembles the final MP4 Blob: original bytes up to 'moov' unchanged, then the new camm mdat, then the enlarged moov. */
-function buildCammEmbedBlob(file, moovBox, moovBufOriginal, movieTimescale, maxTrackId, samples) {
-  if (moovBox.offset + moovBox.size !== file.size) {
-    throw new Error(t("error.moovNotLast"));
-  }
+/** Assembles the final MP4 Blob: existing media bytes untouched, then the new camm mdat, then the enlarged moov. */
+async function buildCammEmbedBlob(file, moovBox, moovBuf, movieTimescale, maxTrackId, samples) {
+  const moovIsLast = moovBox.offset + moovBox.size === file.size;
+  if (!moovIsLast && !(await canAppendBoxes(file))) throw new Error(t("error.brokenEnd"));
+
+  const moovDv = new DataView(moovBuf);
+  walkBoxes(moovDv, 0, moovBuf.byteLength, (box) => {
+    if (box.type === "mvex") throw new Error(t("error.fragmentedMp4"));
+    if (box.type === "mvhd") moovDv.setUint32(box.offset + box.size - 4, maxTrackId + 2); // next_track_ID
+  });
 
   const mediaTimescale = Math.max(1000, movieTimescale);
   const deltas = samples.map((s, i) =>
@@ -891,11 +954,13 @@ function buildCammEmbedBlob(file, moovBox, moovBufOriginal, movieTimescale, maxT
   const sampleSize = sampleBytesList[0].length; // always 28 bytes (fixed-size MIN_GPS payload)
   const mdatContent = concatBytes(sampleBytesList);
 
-  const camMdatStart = moovBox.boxOffset; // replaces the original moov box, which starts right after the unchanged prefix
+  const camMdatStart = moovIsLast ? moovBox.boxOffset : file.size;
   const camMdatDataStart = camMdatStart + 8;
 
   const trak = buildCammTrak({
     trackId: maxTrackId + 1,
+    movieTimescale,
+    startDelaySeconds: samples[0].t,
     mediaTimescale,
     sampleCount: samples.length,
     sampleSize,
@@ -906,10 +971,12 @@ function buildCammEmbedBlob(file, moovBox, moovBufOriginal, movieTimescale, maxT
   });
 
   const newMdatBox = mkBox("mdat", [mdatContent]);
-  const newMoovBox = mkBox("moov", [moovBufOriginal, trak]);
-  const prefix = file.slice(0, moovBox.boxOffset);
+  const newMoovBox = mkBox("moov", [moovBuf, trak]);
+  const existing = moovIsLast
+    ? [file.slice(0, moovBox.boxOffset)]
+    : [file.slice(0, moovBox.boxOffset + 4), fourcc("free"), file.slice(moovBox.boxOffset + 8)];
 
-  return new Blob([prefix, newMdatBox, newMoovBox], { type: file.type || "video/mp4" });
+  return new Blob([...existing, newMdatBox, newMoovBox], { type: file.type || "video/mp4" });
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1025,6 +1092,39 @@ function updateEmbedButtonState() {
   );
 }
 
+/** Points a download link at `blob`, releasing whatever it offered before. */
+function offerDownload(link, blob, name) {
+  if (link.href) URL.revokeObjectURL(link.href);
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.hidden = false;
+}
+
+/** Results built from previous inputs no longer match what's on screen: withdraw them. */
+function clearExports() {
+  for (const link of [downloadBtn, fixVideoDownloadBtn, embedDownloadBtn]) link.hidden = true;
+  for (const el of [cropStatus, fixVideoStatus, embedStatus]) setStatus(el, "");
+}
+
+function refreshAll() {
+  updateCropButtonState();
+  updateFixVideoButtonState();
+  updateEmbedButtonState();
+  updateWindowHighlight();
+  updateTimelineBar();
+  updateOffsetHint();
+  syncLiveMarkerFromVideo();
+}
+
+/** Copy of an MP4 with `creation_time` overwritten in place (whole seconds, as the format requires); null if out of range. */
+function withCreationTime(file, mvhd, date) {
+  const { creationTimeFileOffset: offset, creationTimeSize: size } = mvhd;
+  const rawValue = date ? Math.round(date.getTime() / 1000 - MP4_EPOCH_OFFSET_SECONDS) : 0;
+  if (rawValue < 0 || (size === 4 && rawValue > 0xFFFFFFFF)) return null;
+  const patch = size === 8 ? beU64(rawValue) : beU32(rawValue);
+  return new Blob([file.slice(0, offset), patch, file.slice(offset + size)], { type: "video/mp4" });
+}
+
 /** Formats a signed duration in seconds as e.g. "-2 min 15.0 s" or "1 h 3 min 2.5 s" (units kept language-neutral). */
 function formatDurationHuman(totalSeconds) {
   const sign = totalSeconds < 0 ? "-" : "";
@@ -1073,7 +1173,7 @@ function updateTimelineBar() {
   const win = getWindowFromInputs();
   if (!win) { timelineEl.hidden = true; return; }
 
-  const fullSpan = gpxPointsRange.last - gpxPointsRange.first;
+  const fullSpan = (gpxPointsRange.last - gpxPointsRange.first) || 1; // single-point GPX
   const winStartPct = Math.max(0, Math.min(100, ((win.start - gpxPointsRange.first) / fullSpan) * 100));
   const winEndPct = Math.max(0, Math.min(100, ((win.end - gpxPointsRange.first) / fullSpan) * 100));
   timelineWindowEl.style.left = winStartPct + "%";
@@ -1221,23 +1321,26 @@ langSelect.addEventListener("change", () => {
   applyStaticTranslations();
   updateOffsetHint();
   updateTimelineBar();
+  updateCropPreview();
 });
 
 applyStaticTranslations();
 
-videoInput.addEventListener("change", async () => {
-  const file = videoInput.files[0];
-  if (!file) return;
+videoInput.addEventListener("change", () => {
+  if (videoInput.files[0]) loadVideo(videoInput.files[0]);
+});
+
+/** `knownStart` is the exact start (Date) of a video produced by the tools, whose metadata only hold whole seconds. */
+async function loadVideo(file, knownStart) {
   currentVideoFile = file;
   currentVideoMvhd = null;
   videoFileName.textContent = file.name;
   setStatus(videoStatus, t("status.readingVideoMeta"));
   filenameCandidateEl.textContent = "";
-  downloadBtn.hidden = true;
-  fixVideoDownloadBtn.hidden = true;
-  setStatus(fixVideoStatus, "", "");
-  embedDownloadBtn.hidden = true;
-  setStatus(embedStatus, "", "");
+  startInput.value = "";
+  durationInput.value = "";
+  clearExports();
+  resetTools();
 
   if (currentVideoObjectUrl) URL.revokeObjectURL(currentVideoObjectUrl);
   currentVideoObjectUrl = URL.createObjectURL(file);
@@ -1245,60 +1348,54 @@ videoInput.addEventListener("change", async () => {
   videoPreview.playbackRate = parseFloat(playbackRateSelect.value) || 1;
   videoPreview.hidden = false;
   previewSection.hidden = false;
+  toolsSection.hidden = false;
 
   try {
-    const result = await analyzeVideo(file);
-    currentVideoMvhd = result.mvhd;
-    let msg = "";
-    if (result.mvhd) {
-      startInput.value = formatIso(result.mvhd.creationDate);
-      durationInput.value = result.mvhd.durationSeconds.toFixed(3);
-      msg = t("status.mvhdDetected", { start: formatIso(result.mvhd.creationDate), duration: result.mvhd.durationSeconds.toFixed(3) });
-      if (result.editOffsets.length) {
-        msg += t("status.editListWarning", { offsets: result.editOffsets.join(", ") });
-      }
-      setStatus(videoStatus, msg, "ok");
+    const { mvhd, editOffsets, filenameCandidate: c } = await analyzeVideo(file);
+    if (currentVideoFile !== file) return; // another video was picked meanwhile
+    currentVideoMvhd = mvhd;
+    const start = knownStart || (mvhd && mvhd.creationDate);
+    if (start) startInput.value = formatIso(start);
+
+    if (mvhd && mvhd.durationSeconds > 0) {
+      const duration = mvhd.durationSeconds.toFixed(3);
+      durationInput.value = duration;
+      let msg = start
+        ? t("status.mvhdDetected", { start: formatIso(start), duration })
+        : t("status.mvhdNoDate", { duration });
+      if (editOffsets.length) msg += t("status.editListWarning", { offsets: editOffsets.join(", ") });
+      setStatus(videoStatus, msg, start ? "ok" : "warn");
     } else {
-      // Fall back to the browser's own decoder for the duration, since our mvhd parser found nothing.
-      videoPreview.addEventListener("loadedmetadata", () => {
-        if (!durationInput.value.trim() && Number.isFinite(videoPreview.duration)) {
-          durationInput.value = videoPreview.duration.toFixed(3);
-          setStatus(videoStatus, t("status.mvhdFallbackDuration", { duration: videoPreview.duration.toFixed(3) }), "warn");
-          updateCropButtonState();
-          updateEmbedButtonState();
-          updateWindowHighlight();
-          updateTimelineBar();
-        }
-      }, { once: true });
       setStatus(videoStatus, t("status.mvhdUnreadable"), "warn");
+      // Fall back to the browser's own decoder for the duration.
+      const fillDuration = () => {
+        if (currentVideoFile !== file || durationInput.value.trim() || !Number.isFinite(videoPreview.duration)) return;
+        durationInput.value = videoPreview.duration.toFixed(3);
+        setStatus(videoStatus, t("status.mvhdFallbackDuration", { duration: durationInput.value }), "warn");
+        refreshAll();
+      };
+      if (videoPreview.readyState >= 1) fillDuration();
+      else videoPreview.addEventListener("loadedmetadata", fillDuration, { once: true });
     }
 
-    if (result.filenameCandidate) {
-      const c = result.filenameCandidate;
+    if (c) {
       const pad = (n) => String(n).padStart(2, "0");
       const localStr = `${c.year}-${pad(c.month)}-${pad(c.day)}T${pad(c.hour)}:${pad(c.minute)}:${pad(c.second)}`;
       filenameCandidateEl.innerHTML = t("hint.filenameCandidate", { localStr });
     }
   } catch (e) {
+    if (currentVideoFile !== file) return;
     setStatus(videoStatus, t("error.generic", { message: e.message }), "error");
   }
-  updateCropButtonState();
-  updateFixVideoButtonState();
-  updateEmbedButtonState();
-  updateWindowHighlight();
-  updateTimelineBar();
-  updateOffsetHint();
-  syncLiveMarkerFromVideo();
-});
+  refreshAll();
+}
 
 gpxInput.addEventListener("change", async () => {
   const file = gpxInput.files[0];
   if (!file) return;
   gpxFileName.textContent = file.name;
   setStatus(gpxStatus, t("status.readingGpx"));
-  downloadBtn.hidden = true;
-  embedDownloadBtn.hidden = true;
-  setStatus(embedStatus, "", "");
+  clearExports();
 
   try {
     const text = await file.text();
@@ -1336,13 +1433,8 @@ gpxInput.addEventListener("change", async () => {
 });
 
 [startInput, durationInput, offsetInput].forEach((el) => el.addEventListener("input", () => {
-  updateCropButtonState();
-  updateFixVideoButtonState();
-  updateEmbedButtonState();
-  updateWindowHighlight();
-  updateTimelineBar();
-  updateOffsetHint();
-  syncLiveMarkerFromVideo();
+  clearExports();
+  refreshAll();
 }));
 
 updateOffsetHint();
@@ -1381,12 +1473,8 @@ cropBtn.addEventListener("click", () => {
 
     const xmlText = serializeGpx(doc);
     const blob = new Blob([xmlText], { type: "application/gpx+xml" });
-    const url = URL.createObjectURL(blob);
-
     const baseName = currentVideoFile ? currentVideoFile.name.replace(/\.[^.]+$/, "") : "video";
-    downloadBtn.href = url;
-    downloadBtn.download = `${baseName}_track.gpx`;
-    downloadBtn.hidden = false;
+    offerDownload(downloadBtn, blob, `${baseName}_track.gpx`);
 
     const actualDuration = (lastTime - firstTime) / 1000;
     setStatus(
@@ -1424,33 +1512,12 @@ fixVideoBtn.addEventListener("click", () => {
     return;
   }
 
-  const { creationTimeFileOffset: offset, creationTimeSize: size } = currentVideoMvhd;
-  const rawValue = Math.round(correctedStart.getTime() / 1000 - MP4_EPOCH_OFFSET_SECONDS);
-
-  if (rawValue < 0 || (size === 4 && rawValue > 0xFFFFFFFF)) {
+  const patchedBlob = withCreationTime(currentVideoFile, currentVideoMvhd, correctedStart);
+  if (!patchedBlob) {
     setStatus(fixVideoStatus, t("error.dateOutOfRange"), "error");
     return;
   }
-
-  const patchBuf = new ArrayBuffer(size);
-  const patchDv = new DataView(patchBuf);
-  if (size === 8) {
-    patchDv.setBigUint64(0, BigInt(rawValue), false);
-  } else {
-    patchDv.setUint32(0, rawValue, false);
-  }
-
-  const file = currentVideoFile;
-  const patchedBlob = new Blob(
-    [file.slice(0, offset), patchBuf, file.slice(offset + size, file.size)],
-    { type: file.type || "video/mp4" }
-  );
-
-  const url = URL.createObjectURL(patchedBlob);
-  const baseName = file.name.replace(/\.[^.]+$/, "");
-  fixVideoDownloadBtn.href = url;
-  fixVideoDownloadBtn.download = `${baseName}_synced.mp4`;
-  fixVideoDownloadBtn.hidden = false;
+  offerDownload(fixVideoDownloadBtn, patchedBlob, `${currentVideoFile.name.replace(/\.[^.]+$/, "")}_synced.mp4`);
 
   setStatus(fixVideoStatus, t("status.fixSuccess", { correctedStart: formatIso(correctedStart) }), "ok");
 });
@@ -1458,7 +1525,7 @@ fixVideoBtn.addEventListener("click", () => {
 /**
  * Adds a CAMM ('camm') GPS track to the video, built from the full GPX over the current
  * start/duration/offset window, without re-encoding video/audio and without touching the
- * GPX. Only works when 'moov' is the file's last top-level box (see buildCammEmbedBlob).
+ * GPX (see buildCammEmbedBlob).
  */
 embedBtn.addEventListener("click", async () => {
   embedDownloadBtn.hidden = true;
@@ -1492,13 +1559,9 @@ embedBtn.addEventListener("click", async () => {
     const moovBufOriginal = await readSlice(file, moovBox.offset, moovBox.size);
     const maxTrackId = findMaxTrackId(moovBufOriginal);
 
-    const blob = buildCammEmbedBlob(file, moovBox, moovBufOriginal, currentVideoMvhd.timescale, maxTrackId, samples);
+    const blob = await buildCammEmbedBlob(file, moovBox, moovBufOriginal, currentVideoMvhd.timescale, maxTrackId, samples);
 
-    const url = URL.createObjectURL(blob);
-    const baseName = file.name.replace(/\.[^.]+$/, "");
-    embedDownloadBtn.href = url;
-    embedDownloadBtn.download = `${baseName}_camm.mp4`;
-    embedDownloadBtn.hidden = false;
+    offerDownload(embedDownloadBtn, blob, `${file.name.replace(/\.[^.]+$/, "")}_camm.mp4`);
 
     setStatus(
       embedStatus,
@@ -1509,3 +1572,225 @@ embedBtn.addEventListener("click", async () => {
     setStatus(embedStatus, t("error.generic", { message: e.message }), "error");
   }
 });
+
+/* ---------------------------------------------------------------------- */
+/* Video tools: crop / trim / mute, re-encoded locally through WebCodecs   */
+/* (vendor/mediabunny does the MP4 demuxing/muxing, loaded on first use)   */
+/* ---------------------------------------------------------------------- */
+
+const toolsSection = document.getElementById("step-tools");
+const cropOverlay = document.getElementById("cropOverlay");
+const cropSliders = Object.fromEntries(
+  ["left", "right", "top", "bottom"].map((side) => [side, document.getElementById(`crop-${side}`)])
+);
+const cropSizeEl = document.getElementById("cropSize");
+const trimStartInput = document.getElementById("trimStart");
+const trimEndInput = document.getElementById("trimEnd");
+const muteInput = document.getElementById("muteInput");
+const toolsBtn = document.getElementById("toolsBtn");
+const toolsCancelBtn = document.getElementById("toolsCancelBtn");
+const toolsProgress = document.getElementById("toolsProgress");
+const toolsStatus = document.getElementById("toolsStatus");
+const toolsDownloadBtn = document.getElementById("toolsDownloadBtn");
+const toolsUseBtn = document.getElementById("toolsUseBtn");
+
+let toolsRun = null; // {canceled, conversion} of the run in progress
+let toolsResult = null; // {file, start} of the last finished run
+
+/** Crop rectangle in video pixels, on even coordinates because encoders require them. */
+function getCropRect() {
+  const W = videoPreview.videoWidth, H = videoPreview.videoHeight;
+  const px = (side, total) => Math.round((total * cropSliders[side].value) / 200) * 2;
+  const left = px("left", W), top = px("top", H);
+  return { left, top, width: W - left - px("right", W), height: H - top - px("bottom", H) };
+}
+
+/** Darkens the discarded area. The SVG letterboxes exactly like the video's `object-fit: contain`. */
+function updateCropPreview() {
+  const W = videoPreview.videoWidth, H = videoPreview.videoHeight;
+  for (const slider of Object.values(cropSliders)) slider.nextElementSibling.textContent = `${slider.value}%`;
+  if (!W) { cropOverlay.toggleAttribute("hidden", true); cropSizeEl.textContent = ""; return; }
+  const { left, top, width, height } = getCropRect();
+  cropOverlay.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  cropOverlay.firstElementChild.setAttribute(
+    "d", `M0 0H${W}V${H}H0ZM${left} ${top}h${width}v${height}h${-width}Z`
+  );
+  cropOverlay.toggleAttribute("hidden", width === W && height === H); // SVG has no .hidden property
+  cropSizeEl.textContent = t("tools.size", { from: `${W}×${H}`, to: `${width}×${height}` });
+}
+
+function clearToolsResult() {
+  toolsDownloadBtn.hidden = true;
+  toolsUseBtn.hidden = true;
+  setStatus(toolsStatus, "");
+}
+
+function cancelTools() {
+  if (!toolsRun) return;
+  toolsRun.canceled = true;
+  if (toolsRun.conversion) toolsRun.conversion.cancel();
+}
+
+function resetTools() {
+  cancelTools();
+  for (const slider of Object.values(cropSliders)) slider.value = 0;
+  trimStartInput.value = "";
+  trimEndInput.value = "";
+  muteInput.checked = false;
+  clearToolsResult();
+}
+
+videoPreview.addEventListener("loadedmetadata", updateCropPreview);
+toolsSection.addEventListener("input", () => {
+  if (!toolsRun) clearToolsResult();
+  updateCropPreview();
+});
+for (const [buttonId, input] of [["trimStartNow", trimStartInput], ["trimEndNow", trimEndInput]]) {
+  document.getElementById(buttonId).addEventListener("click", () => {
+    input.value = videoPreview.currentTime.toFixed(3);
+    if (!toolsRun) clearToolsResult();
+  });
+}
+
+let mediabunnyPromise = null;
+function loadMediabunny() {
+  mediabunnyPromise ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "vendor/mediabunny-1.66.8.min.js";
+    script.onload = () => resolve(window.Mediabunny);
+    script.onerror = () => { mediabunnyPromise = null; reject(new Error(script.src)); };
+    document.head.append(script);
+  });
+  return mediabunnyPromise;
+}
+
+/** Private on-disk folder for results, so multi-GB videos don't have to fit in RAM; null where unavailable (e.g. file://). */
+async function getWorkDir() {
+  try {
+    const root = await navigator.storage.getDirectory();
+    return await root.getDirectoryHandle("video-tools", { create: true });
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Files are named after their creation time; a day is long enough not to pull one from under another open tab. */
+async function removeOldResults() {
+  const dir = await getWorkDir();
+  if (!dir) return;
+  for await (const name of dir.keys()) {
+    if (Date.now() - parseInt(name, 10) > 24 * 3600 * 1000) await dir.removeEntry(name).catch(() => {});
+  }
+}
+removeOldResults().catch(() => {});
+
+async function processVideo(run, source, { crop, trim, mute, onProgress }) {
+  const MB = await loadMediabunny();
+  const input = new MB.Input({ source: new MB.BlobSource(source), formats: MB.ALL_FORMATS });
+  const dir = await getWorkDir();
+  const name = `${Date.now()}.mp4`;
+  let writable = null;
+  let finished = false;
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) throw new Error(t("error.toolsCodec"));
+    const handle = dir && await dir.getFileHandle(name, { create: true });
+    writable = handle && await handle.createWritable();
+    const target = writable ? new MB.StreamTarget(writable, { chunked: true }) : new MB.BufferTarget();
+    const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: false }), target });
+
+    // Same bits per pixel as the source, so cropping doesn't visibly cost quality.
+    const { averageBitrate } = await track.computePacketStats(300);
+    const areaRatio = crop ? (crop.width * crop.height) / (videoPreview.videoWidth * videoPreview.videoHeight) : 1;
+    const bitrate = Math.max(500000, Math.round(averageBitrate * areaRatio)) || 8000000;
+    const reencode = crop || trim.start > 0; // otherwise packets are copied as they are
+
+    const conversion = await MB.Conversion.init({
+      input, output, trim,
+      tracks: "primary",
+      video: reencode ? { bitrate, ...(crop && { crop }) } : {},
+      audio: mute ? { discard: true } : {},
+      // Without this, copied audio keeps up to half a second from before the cut, hidden behind an edit list.
+      ...(trim.start > 0 && { copy: { boundaryPolicy: "shrink" } }),
+      showWarnings: false,
+    });
+    const lost = conversion.discardedTracks.filter((d) => d.reason !== "discarded_by_user").map((d) => d.track.type);
+    if (lost.includes("video")) throw new Error(t("error.toolsCodec"));
+    if (lost.includes("audio")) throw new Error(t("error.toolsAudio"));
+    conversion.onProgress = onProgress;
+    run.conversion = conversion;
+    if (run.canceled) throw new Error(t("tools.canceled"));
+    await conversion.execute();
+    finished = true;
+    return handle ? await handle.getFile() : new Blob([target.buffer], { type: "video/mp4" });
+  } finally {
+    input.dispose();
+    if (!finished && writable) {
+      await writable.abort().catch(() => {});
+      await dir.removeEntry(name).catch(() => {});
+    }
+  }
+}
+
+toolsBtn.addEventListener("click", async () => {
+  clearToolsResult();
+  if (typeof VideoEncoder === "undefined") {
+    setStatus(toolsStatus, t("error.toolsUnsupported"), "error");
+    return;
+  }
+  const source = currentVideoFile;
+  const total = videoPreview.duration;
+  const start = trimStartInput.value.trim() ? parseDurationSeconds(trimStartInput.value) : 0;
+  const end = trimEndInput.value.trim() ? parseDurationSeconds(trimEndInput.value) : total;
+  // The end may exceed the duration by a rounding error when typed from the field above.
+  if (!(start >= 0 && end > start && end <= total + 0.1)) {
+    setStatus(toolsStatus, t(total ? "error.invalidTrim" : "error.toolsCodec"), "error");
+    return;
+  }
+  const rect = getCropRect();
+  const crop = rect.width < videoPreview.videoWidth || rect.height < videoPreview.videoHeight ? rect : null;
+  const mute = muteInput.checked;
+  if (!crop && !mute && start === 0 && end >= total) {
+    setStatus(toolsStatus, t("error.toolsNothing"), "warn");
+    return;
+  }
+
+  const videoStart = new Date(startInput.value.trim());
+  const newStart = Number.isNaN(videoStart.getTime()) ? null : new Date(videoStart.getTime() + start * 1000);
+  const run = (toolsRun = { canceled: false, conversion: null });
+  const showProgress = (p) => {
+    toolsProgress.value = p;
+    setStatus(toolsStatus, t("tools.working", { percent: Math.floor(p * 100) }));
+  };
+  toolsBtn.disabled = true;
+  toolsCancelBtn.hidden = false;
+  toolsProgress.hidden = false;
+  showProgress(0);
+
+  try {
+    const trim = { start, ...(end < total && { end }) };
+    const raw = await processVideo(run, source, { crop, trim, mute, onProgress: showProgress });
+    const { mvhd } = await analyzeVideo(new File([raw], source.name));
+    if (run.canceled) throw new Error(t("tools.canceled"));
+    const name = `${source.name.replace(/\.[^.]+$/, "")}_edit.mp4`;
+    const file = new File([withCreationTime(raw, mvhd, newStart) || raw], name, { type: "video/mp4" });
+    toolsResult = { file, start: newStart };
+    offerDownload(toolsDownloadBtn, file, name);
+    toolsUseBtn.hidden = false;
+    setStatus(toolsStatus, t("tools.done", {
+      width: rect.width, height: rect.height,
+      duration: mvhd.durationSeconds.toFixed(3), mb: (file.size / 1e6).toFixed(1),
+    }), "ok");
+  } catch (e) {
+    if (run.canceled) setStatus(toolsStatus, source === currentVideoFile ? t("tools.canceled") : "");
+    else setStatus(toolsStatus, t("error.generic", { message: e.message }), "error");
+  } finally {
+    toolsRun = null;
+    toolsBtn.disabled = false;
+    toolsCancelBtn.hidden = true;
+    toolsProgress.hidden = true;
+  }
+});
+
+toolsCancelBtn.addEventListener("click", cancelTools);
+toolsUseBtn.addEventListener("click", () => loadVideo(toolsResult.file, toolsResult.start));

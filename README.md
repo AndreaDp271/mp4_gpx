@@ -65,12 +65,23 @@ più adatto a dove poi userai il risultato, senza mai lasciare il browser:
      dati, perché il campo ha dimensione fissa.
    - *Traccia CAMM*: viene costruita una nuova traccia MP4 (`tkhd`/`mdia`/`stbl`...) con un
      campione GPS (`MIN_GPS`, lat/lon/quota) per ogni punto del GPX nella finestra selezionata,
-     e aggiunta in coda al file. Funziona senza ricodifica solo quando il box `moov` è già
-     l'ultimo del file (il layout tipico di GoPro/DJI/action cam, che scrivono `moov` solo a
-     fine registrazione): in quel caso, far crescere `moov` non sposta nessun dato video/audio
-     esistente, quindi tutti gli offset restano validi. Se invece il file è "faststart" (`moov`
-     prima di `mdat`, tipico di video passati per un editor), l'app lo segnala invece di
-     rischiare di produrre un file corrotto — vedi [Limiti noti](#limiti-noti).
+     e aggiunta in coda al file, senza ricodifica. Se il box `moov` è l'ultimo viene sostituito; se
+     invece precede i dati (file "faststart", tipico dei video passati per un editor) quello
+     vecchio viene rinominato `free` sul posto e quello nuovo accodato: in entrambi i casi nessun
+     dato video/audio si sposta, quindi tutti gli offset restano validi.
+
+## Strumenti video
+
+Facoltativi, tra l'anteprima e l'esportazione:
+
+- **Ritaglio dei lati** (sinistra, destra, sopra, sotto): per esempio per togliere le mani sul
+  manubrio. La parte eliminata è scurita nell'anteprima e non resta nel file prodotto.
+- **Taglio di inizio e fine**: l'orario di inizio del video viene spostato di conseguenza.
+- **Rimozione dell'audio**.
+
+"Usa questo video per la sincronizzazione" ricarica il risultato nella pagina, pronto per i passi
+successivi. Ritaglio e taglio iniziale ricodificano il video nel browser tramite WebCodecs e
+[Mediabunny](https://mediabunny.dev) (in `vendor/`, licenza MPL-2.0); serve un Chrome o Edge recente.
 
 ## Uso
 
@@ -112,12 +123,11 @@ un GPX esterno associato manualmente. Due strade, entrambe coperte da questo str
 - Il timestamp `creation_time` di `mvhd` è per specifica UTC, ma alcuni encoder scrivono invece
   l'ora locale: se il video risulta "spostato" di un numero intero di ore, prova a correggere
   manualmente il campo "Inizio video".
-- **L'incorporazione CAMM richiede che `moov` sia l'ultimo box del file** (vero per la maggior
-  parte delle action cam, non per i file "faststart" con `moov` in testa, comuni quando un video
-  è passato per un editor). Se il tuo file ha questo layout, l'app te lo segnala e propone
-  l'alternativa: ri-muxare con `ffmpeg -i input.mp4 -c copy output.mp4` (senza
-  `-movflags faststart`, che sposterebbe `moov` nella direzione sbagliata) per spostare `moov`
-  in coda, oppure usare "Correggi orario video" + GPX esterno invece.
+- L'incorporazione CAMM non supporta gli MP4 frammentati né i file troncati: l'app lo segnala.
+- Gli strumenti video conservano solo la traccia video e quella audio principali: eventuali tracce
+  dati (es. telemetria GoPro) vanno perse, quindi vanno usati prima di incorporare il GPS.
+- L'orario scritto nel file ha precisione di un secondo (limite del formato MP4). Usando il video
+  elaborato direttamente nella pagina, l'inizio resta invece esatto al millisecondo.
 - Pensato per file MP4 (ISO Base Media File Format). Altri contenitori (MOV è generalmente
   compatibile, altri formati proprietari potrebbero non esserlo) non sono garantiti.
 - La mappa richiede una connessione internet (carica Leaflet e le tile OpenStreetMap/Esri da
@@ -127,6 +137,10 @@ un GPX esterno associato manualmente. Due strade, entrambe coperte da questo str
   browser/sistema operativo per lo streaming e il seek su file locali di grandi dimensioni;
   l'analisi dei metadati, il ritaglio del GPX e l'incorporazione CAMM non sono invece
   influenzati dalla dimensione del file.
+
+## Test
+
+`npm i --no-save playwright-core && node tests/e2e.mjs` (usa il Chrome installato e video sintetici).
 
 ## Licenza
 

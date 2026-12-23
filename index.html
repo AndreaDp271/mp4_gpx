@@ -127,6 +127,7 @@
     <div class="preview-grid">
       <div class="preview-col">
         <video id="videoPreview" controls hidden></video>
+        <svg id="cropOverlay" class="crop-overlay" aria-hidden="true" hidden><path fill-rule="evenodd"/></svg>
       </div>
       <div class="preview-col">
         <div id="map"></div>
@@ -160,8 +161,68 @@
     </div>
   </section>
 
+  <section class="card" id="step-tools" hidden>
+    <h2><span class="step-num">4</span> <span data-i18n="tools.title">Strumenti video (facoltativi)</span></h2>
+    <p class="hint" data-i18n="tools.hint" style="margin-top: 0;"></p>
+    <div class="field-grid">
+      <label>
+        <span data-i18n="tools.left">Taglia a sinistra</span>
+        <span class="slider-row"><input type="range" id="crop-left" min="0" max="45" step="0.5" value="0"><output for="crop-left">0%</output></span>
+      </label>
+      <label>
+        <span data-i18n="tools.right">Taglia a destra</span>
+        <span class="slider-row"><input type="range" id="crop-right" min="0" max="45" step="0.5" value="0"><output for="crop-right">0%</output></span>
+      </label>
+      <label>
+        <span data-i18n="tools.top">Taglia sopra</span>
+        <span class="slider-row"><input type="range" id="crop-top" min="0" max="45" step="0.5" value="0"><output for="crop-top">0%</output></span>
+      </label>
+      <label>
+        <span data-i18n="tools.bottom">Taglia sotto</span>
+        <span class="slider-row"><input type="range" id="crop-bottom" min="0" max="45" step="0.5" value="0"><output for="crop-bottom">0%</output></span>
+      </label>
+    </div>
+    <div id="cropSize" class="hint"></div>
+    <div class="field-grid">
+      <div>
+        <label>
+          <span data-i18n="tools.trimStart">Inizia da (secondi o mm:ss)</span>
+          <input type="text" id="trimStart">
+        </label>
+        <div class="hint"><button type="button" id="trimStartNow" data-i18n="tools.useCurrent">Usa il punto attuale del video</button></div>
+      </div>
+      <div>
+        <label>
+          <span data-i18n="tools.trimEnd">Finisci a (secondi o mm:ss)</span>
+          <input type="text" id="trimEnd">
+        </label>
+        <div class="hint"><button type="button" id="trimEndNow" data-i18n="tools.useCurrent">Usa il punto attuale del video</button></div>
+      </div>
+    </div>
+    <label class="check-row">
+      <input type="checkbox" id="muteInput">
+      <span data-i18n="tools.mute">Togli l'audio (es. rumore del vento)</span>
+    </label>
+    <div class="button-row">
+      <button id="toolsBtn" type="button">
+        <svg class="icon" aria-hidden="true"><use href="#icon-scissors"></use></svg>
+        <span data-i18n="tools.btn">Elabora video</span>
+      </button>
+      <button id="toolsCancelBtn" type="button" data-i18n="tools.cancel" hidden>Annulla</button>
+      <progress id="toolsProgress" max="1" value="0" data-i18n-title="tools.progress" hidden></progress>
+    </div>
+    <div id="toolsStatus" class="status"></div>
+    <div class="button-row">
+      <a id="toolsDownloadBtn" class="button-link" hidden download>
+        <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>
+        <span data-i18n="tools.download">Scarica video elaborato</span>
+      </a>
+      <button id="toolsUseBtn" type="button" data-i18n="tools.use" hidden>Usa questo video per la sincronizzazione</button>
+    </div>
+  </section>
+
   <section class="card" id="step-crop">
-    <h2><span class="step-num">4</span> <span data-i18n="step4.title">Sincronizza e scarica</span></h2>
+    <h2><span class="step-num">5</span> <span data-i18n="step4.title">Sincronizza e scarica</span></h2>
 
     <div class="export-option">
       <h3><svg class="icon" aria-hidden="true"><use href="#icon-scissors"></use></svg> <span data-i18n="step4.crop.title">Ritaglia il GPX sulla durata del video</span></h3>
@@ -193,7 +254,7 @@
 
     <div class="export-option">
       <h3><svg class="icon" aria-hidden="true"><use href="#icon-satellite"></use></svg> <span data-i18n="step4.embed.title">Oppure: incorpora il GPS nel video (come le GoPro)</span></h3>
-      <p class="hint" data-i18n="step4.embed.hint" style="margin-top: 0;">Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato. Funziona solo se il box "moov" del file è l'ultimo (tipico di GoPro/DJI/action cam); per i file "faststart" (moov all'inizio) non è supportato.</p>
+      <p class="hint" data-i18n="step4.embed.hint" style="margin-top: 0;">Aggiunge al video una traccia dati "CAMM" (lo standard aperto di Google usato anche da Insta360/Ricoh, riconosciuto nativamente da Mapillary) con i punti GPS della finestra selezionata. Video e audio non vengono ricodificati, e il file GPX resta intero e non modificato.</p>
       <button id="embedBtn" disabled>
         <svg class="icon" aria-hidden="true"><use href="#icon-satellite"></use></svg>
         <span data-i18n="step4.embed.btn">Incorpora traccia GPS (CAMM)</span>
