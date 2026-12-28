@@ -127,7 +127,8 @@ un GPX esterno associato manualmente. Due strade, entrambe coperte da questo str
 - L'incorporazione CAMM non supporta gli MP4 frammentati né i file troncati: l'app lo segnala.
 - Gli strumenti video conservano solo la traccia video e quella audio principali: eventuali tracce
   dati (es. telemetria GoPro) vanno perse, quindi vanno usati prima di incorporare il GPS.
-- La vista 360° dell'anteprima (trascina per girarti, rotella per lo zoom) presuppone video
+- La vista 360° dell'anteprima (trascina per girarti, rotella per lo zoom, doppio clic per lo
+  schermo intero) presuppone video
   equirettangolari mono, come quelli esportati da Insta360 Studio.
 - Anche i metadati dei video 360° vanno persi con gli strumenti video (la pagina avvisa); ritaglio del
   GPX, correzione dell'orario e incorporazione CAMM invece li conservano.

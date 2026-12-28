@@ -1,0 +1,13 @@
+{
+  "name": "GPX / Video Sync",
+  "short_name": "GPX Sync",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#e8edf0",
+  "theme_color": "#1b2b3a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

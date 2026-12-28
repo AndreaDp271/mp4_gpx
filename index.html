@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPX / Video Sync</title>
 <meta name="description" content="Sincronizza una traccia GPX con un video interamente nel browser: ritaglio, correzione dell'orario o traccia GPS incorporata (CAMM), senza caricare nulla su un server.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
   integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -38,6 +41,9 @@
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
       <polyline points="7 10 12 15 17 10"/>
       <line x1="12" y1="15" x2="12" y2="3"/>
+    </symbol>
+    <symbol id="icon-fullscreen" viewBox="0 0 24 24">
+      <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>
     </symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="5"/>
@@ -113,6 +119,9 @@
       <div class="preview-col">
         <video id="videoPreview" controls hidden></video>
         <canvas id="sphereCanvas" tabindex="0" role="img" data-i18n-title="step3.sphereCanvas" hidden></canvas>
+        <button id="sphereFullscreen" type="button" data-i18n-title="step3.sphereFullscreen">
+          <svg class="icon" aria-hidden="true"><use href="#icon-fullscreen"></use></svg>
+        </button>
         <svg id="cropOverlay" class="crop-overlay" aria-hidden="true" hidden><path fill-rule="evenodd"/></svg>
       </div>
       <div class="preview-col">

@@ -37,6 +37,7 @@ const I18N = {
       rateNormal: "1× (normale)",
       sphere: "Vista 360°: trascina l'immagine per girarti, rotella per lo zoom",
       sphereCanvas: "Vista 360° del video: trascina o usa le frecce per girarti, + e - per lo zoom",
+      sphereFullscreen: "Vista 360° a schermo intero (sì/no)",
     },
     tools: {
       title: "Strumenti video (facoltativi)",
@@ -161,6 +162,7 @@ const I18N = {
       rateNormal: "1× (normal)",
       sphere: "360° view: drag the picture to look around, scroll to zoom",
       sphereCanvas: "360° view of the video: drag or use the arrow keys to look around, + and - to zoom",
+      sphereFullscreen: "Toggle full-screen 360° view",
     },
     tools: {
       title: "Video tools (optional)",
@@ -1696,6 +1698,9 @@ function updateSphereView() {
   }
   sphereToggle.parentElement.hidden = !available;
   sphereCanvas.hidden = !(available && sphereToggle.checked);
+  // The player's own button would show the flat frame: #sphereFullscreen replaces it.
+  if (sphereCanvas.hidden) videoPreview.removeAttribute("controlslist");
+  else videoPreview.setAttribute("controlslist", "nofullscreen");
   drawSphere(true);
 }
 
@@ -1707,6 +1712,16 @@ function turnSphere(yaw, pitch, zoom = 1) {
 }
 
 sphereToggle.addEventListener("change", updateSphereView);
+
+// The whole box goes full screen, so that the canvas and the player's controls stay together.
+const sphereFullscreenBtn = document.getElementById("sphereFullscreen");
+sphereFullscreenBtn.hidden = !document.fullscreenEnabled; // e.g. iPhone
+function toggleSphereFullscreen() {
+  const change = document.fullscreenElement ? document.exitFullscreen() : sphereCanvas.parentElement.requestFullscreen();
+  change.catch(() => {}); // refused by the browser: the view simply stays as it is
+}
+sphereFullscreenBtn.addEventListener("click", toggleSphereFullscreen);
+sphereCanvas.addEventListener("dblclick", toggleSphereFullscreen);
 for (const type of ["loadedmetadata", "loadeddata", "seeked"]) videoPreview.addEventListener(type, updateSphereView);
 new ResizeObserver(() => drawSphere()).observe(sphereCanvas);
 sphereCanvas.addEventListener("webglcontextlost", (e) => e.preventDefault());

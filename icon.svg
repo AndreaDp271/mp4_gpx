@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="#1b2b3a"/>
+    <path d="M0 390C60 380 90 340 140 345S215 400 262 396S340 325 372 322S470 350 512 340V512H0Z" fill="#5d7486"/>
+    <path d="M140 345C190 350 215 400 262 396S340 325 372 322V512H140Z" fill="#ff4f93"/>
+    <path d="M256 392C226 340 146 278 146 200A110 110 0 0 1 366 200C366 278 286 340 256 392Z" fill="#fff"/>
+    <path d="M226 146V254L316 200Z" fill="#1b2b3a" stroke="#1b2b3a" stroke-width="16" stroke-linejoin="round"/>
+  </g>
+</svg>

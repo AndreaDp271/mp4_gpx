@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 
-const MIME = { html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2" };
+const MIME = { html: "text/html", js: "text/javascript", css: "text/css", woff2: "font/woff2", svg: "image/svg+xml", png: "image/png", webmanifest: "application/manifest+json" };
 const server = createServer(async (req, res) => {
   const path = req.url === "/" ? "/index.html" : req.url;
   try {
@@ -176,7 +176,16 @@ try {
   await page.mouse.up();
   const [r, g] = await centre();
   assert(r > 150 && g < 90, `far left: ${await centre()}`);
+  const inline = area.height;
+  await page.click("#sphereFullscreen");
+  await page.waitForFunction((h) => document.fullscreenElement && sphereCanvas.clientHeight > h * 1.5 &&
+    sphereCanvas.clientWidth === innerWidth, inline);
+  assert((await centre())[0] > 150, "same view in full screen");
+  assert(await page.isVisible("#videoPreview"), "controls stay available");
+  await page.click("#sphereFullscreen");
+  await page.waitForFunction((h) => !document.fullscreenElement && Math.abs(sphereCanvas.clientHeight - h) < 2, inline);
   await page.uncheck("#sphereToggle");
+  assert(await page.isHidden("#sphereFullscreen"));
   assert(await page.isHidden("#sphereCanvas"));
   await page.check("#sphereToggle");
   await setVideo(normal);
