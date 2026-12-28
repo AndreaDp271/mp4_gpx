@@ -153,7 +153,34 @@ try {
   spherical.writeUInt32BE(spherical.length - moovAt, moovAt);
   await setVideo(spherical);
   await page.waitForSelector("#sphericalWarning", { state: "visible" });
+  // --- and a view to look around in: green ahead, red on the far left, the white strip (from 2 s) below
+  await page.waitForSelector("#sphereCanvas", { state: "visible" });
+  await page.evaluate(() => new Promise((ok) => { videoPreview.onseeked = ok; videoPreview.currentTime = 3; }));
+  const centre = () => page.evaluate(() => {
+    drawSphere(true);
+    const c = new OffscreenCanvas(sphereCanvas.width, sphereCanvas.height).getContext("2d");
+    c.drawImage(sphereCanvas, 0, 0);
+    return Array.from(c.getImageData(sphereCanvas.width / 2, sphereCanvas.height / 2, 1, 1).data.slice(0, 3));
+  });
+  assert(isGreen(await centre()), `ahead: ${await centre()}`);
+  await page.focus("#sphereCanvas");
+  for (let i = 0; i < 14; i++) await page.keyboard.press("ArrowDown");
+  assert((await centre()).every((v) => v > 200), `below: ${await centre()}`);
+  for (let i = 0; i < 14; i++) await page.keyboard.press("ArrowUp");
+  await page.locator("#sphereCanvas").scrollIntoViewIfNeeded();
+  const area = await page.locator("#sphereCanvas").boundingBox();
+  const turn = 2.5 / (1.4 / area.height); // pixels for 2.5 rad
+  await page.mouse.move(area.x + 20, area.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(area.x + 20 + turn, area.y + 20, { steps: 5 });
+  await page.mouse.up();
+  const [r, g] = await centre();
+  assert(r > 150 && g < 90, `far left: ${await centre()}`);
+  await page.uncheck("#sphereToggle");
+  assert(await page.isHidden("#sphereCanvas"));
+  await page.check("#sphereToggle");
   await setVideo(normal);
+  assert(await page.isHidden("#sphereCanvas"));
   assert(await page.isHidden("#sphericalWarning"), "gone with an ordinary video");
   const stsd = box("stsd", Buffer.concat([Buffer.alloc(8), box("hvc1", box("sv3d", Buffer.alloc(0)))]));
   assert(await page.evaluate((b) => parseMoovBuffer(new Uint8Array(b).buffer).spherical, [...stsd]));

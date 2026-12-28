@@ -112,6 +112,7 @@
     <div class="preview-grid">
       <div class="preview-col">
         <video id="videoPreview" controls hidden></video>
+        <canvas id="sphereCanvas" tabindex="0" role="img" data-i18n-title="step3.sphereCanvas" hidden></canvas>
         <svg id="cropOverlay" class="crop-overlay" aria-hidden="true" hidden><path fill-rule="evenodd"/></svg>
       </div>
       <div class="preview-col">
@@ -130,6 +131,11 @@
         </div>
       </div>
     </div>
+
+    <label class="check-row" hidden>
+      <input type="checkbox" id="sphereToggle" checked>
+      <span data-i18n="step3.sphere">Vista 360°: trascina l'immagine per girarti, rotella per lo zoom</span>
+    </label>
 
     <div class="sync-row">
       <label class="offset-label">

@@ -288,6 +288,24 @@ button:disabled {
   box-shadow: 0 0 0 2px #1b2b3a;
 }
 
+/* 360° view: the canvas takes the picture's place and the player is reduced to its control bar. */
+#sphereCanvas {
+  position: absolute;
+  inset: 0 0 4.5rem;
+  width: 100%;
+  height: calc(100% - 4.5rem);
+  cursor: grab;
+  touch-action: none;
+}
+#sphereCanvas:active { cursor: grabbing; }
+.preview-col:has(#sphereCanvas:not([hidden])) #videoPreview:not(:fullscreen) {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4.5rem;
+  object-position: 0 -100vw; /* no miniature of the flat frame behind the controls */
+}
+#sphereCanvas:not([hidden]) ~ .crop-overlay { display: none; } /* it marks the flat frame */
+
 .crop-overlay {
   position: absolute;
   inset: 0;

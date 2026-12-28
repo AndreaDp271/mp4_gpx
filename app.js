@@ -35,6 +35,8 @@ const I18N = {
       offsetLabel: "Offset di sincronizzazione (secondi)",
       rateLabel: "Velocità video",
       rateNormal: "1× (normale)",
+      sphere: "Vista 360°: trascina l'immagine per girarti, rotella per lo zoom",
+      sphereCanvas: "Vista 360° del video: trascina o usa le frecce per girarti, + e - per lo zoom",
     },
     tools: {
       title: "Strumenti video (facoltativi)",
@@ -157,6 +159,8 @@ const I18N = {
       offsetLabel: "Sync offset (seconds)",
       rateLabel: "Playback speed",
       rateNormal: "1× (normal)",
+      sphere: "360° view: drag the picture to look around, scroll to zoom",
+      sphereCanvas: "360° view of the video: drag or use the arrow keys to look around, + and - to zoom",
     },
     tools: {
       title: "Video tools (optional)",
@@ -1379,6 +1383,8 @@ async function loadVideo(file, knownStart) {
   clearExports();
   resetTools();
   sphericalWarning.hidden = true;
+  Object.assign(sphereView, { spherical: false, yaw: 0, pitch: 0, fov: 1.4 });
+  updateSphereView();
 
   if (currentVideoObjectUrl) URL.revokeObjectURL(currentVideoObjectUrl);
   currentVideoObjectUrl = URL.createObjectURL(file);
@@ -1393,6 +1399,8 @@ async function loadVideo(file, knownStart) {
     if (currentVideoFile !== file) return; // another video was picked meanwhile
     currentVideoMvhd = mvhd;
     sphericalWarning.hidden = !spherical;
+    sphereView.spherical = spherical;
+    updateSphereView();
     const start = knownStart || (mvhd && mvhd.creationDate);
     if (start) startInput.value = formatIso(start);
 
@@ -1611,6 +1619,123 @@ embedBtn.addEventListener("click", async () => {
   } catch (e) {
     setStatus(embedStatus, t("error.generic", { message: e.message }), "error");
   }
+});
+
+/* ---------------------------------------------------------------------- */
+/* 360° preview: the video's frames drawn on a canvas as seen from inside  */
+/* the sphere. The player shrinks to its control bar underneath.           */
+/* ---------------------------------------------------------------------- */
+
+const sphereCanvas = document.getElementById("sphereCanvas");
+const sphereToggle = document.getElementById("sphereToggle");
+const sphereView = { spherical: false, yaw: 0, pitch: 0, fov: 1.4 }; // radians; fov is vertical
+let sphereGl = null; // {gl, uniform} once first needed; false where WebGL2 is missing
+
+// shortcut: assumes a mono equirectangular frame, handle st3d/proj when stereo or cubemap files turn up
+const SPHERE_VERTEX = `#version 300 es
+out vec2 pos;
+void main() {
+  pos = vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1);
+  gl_Position = vec4(pos, 0, 1);
+}`;
+const SPHERE_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 pos;
+out vec4 color;
+uniform sampler2D frame;
+uniform vec4 view; // yaw, pitch, tan(fov / 2), aspect ratio
+void main() {
+  vec3 ray = normalize(vec3(pos.x * view.z * view.w, pos.y * view.z, 1));
+  float c = cos(view.y), s = sin(view.y);
+  ray = vec3(ray.x, ray.y * c + ray.z * s, ray.z * c - ray.y * s);
+  float lon = atan(ray.x, ray.z) + view.x;
+  float lat = asin(clamp(ray.y, -1.0, 1.0));
+  color = vec4(texture(frame, vec2(lon / 6.28318531 + 0.5, 0.5 - lat / 3.14159265)).rgb, 1);
+}`;
+
+function initSphereGl() {
+  const gl = sphereCanvas.getContext("webgl2");
+  if (!gl) return false;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, SPHERE_VERTEX], [gl.FRAGMENT_SHADER, SPHERE_FRAGMENT]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
+  gl.useProgram(program);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); // no mipmaps: they'd draw a line at the ±180° seam
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return { gl, uniform: gl.getUniformLocation(program, "view") };
+}
+
+/** Draws the current view; `newFrame` also fetches the picture the player is showing. */
+function drawSphere(newFrame) {
+  if (sphereCanvas.hidden || !sphereGl) return;
+  const { gl, uniform } = sphereGl;
+  if (newFrame && videoPreview.readyState >= 2) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, videoPreview);
+  }
+  const width = Math.round(sphereCanvas.clientWidth * devicePixelRatio);
+  const height = Math.round(sphereCanvas.clientHeight * devicePixelRatio);
+  if (sphereCanvas.width !== width || sphereCanvas.height !== height) Object.assign(sphereCanvas, { width, height });
+  gl.viewport(0, 0, width, height);
+  gl.uniform4f(uniform, sphereView.yaw, sphereView.pitch, Math.tan(sphereView.fov / 2), width / height);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/** Shows the 360° view when the video is spherical, this browser can draw it and the user hasn't switched it off. */
+function updateSphereView() {
+  let available = sphereView.spherical && videoPreview.videoWidth > 0;
+  if (available) {
+    sphereGl ??= initSphereGl();
+    available = !!sphereGl && videoPreview.videoWidth <= sphereGl.gl.getParameter(sphereGl.gl.MAX_TEXTURE_SIZE);
+  }
+  sphereToggle.parentElement.hidden = !available;
+  sphereCanvas.hidden = !(available && sphereToggle.checked);
+  drawSphere(true);
+}
+
+function turnSphere(yaw, pitch, zoom = 1) {
+  sphereView.yaw = (sphereView.yaw + yaw) % (2 * Math.PI);
+  sphereView.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, sphereView.pitch + pitch));
+  sphereView.fov = Math.max(0.5, Math.min(2.1, sphereView.fov * zoom));
+  drawSphere();
+}
+
+sphereToggle.addEventListener("change", updateSphereView);
+for (const type of ["loadedmetadata", "loadeddata", "seeked"]) videoPreview.addEventListener(type, updateSphereView);
+new ResizeObserver(() => drawSphere()).observe(sphereCanvas);
+sphereCanvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+sphereCanvas.addEventListener("webglcontextrestored", () => { sphereGl = null; updateSphereView(); });
+if (videoPreview.requestVideoFrameCallback) {
+  const onFrame = () => { drawSphere(true); videoPreview.requestVideoFrameCallback(onFrame); };
+  videoPreview.requestVideoFrameCallback(onFrame);
+} else {
+  videoPreview.addEventListener("timeupdate", () => drawSphere(true));
+}
+
+sphereCanvas.addEventListener("pointerdown", (e) => sphereCanvas.setPointerCapture(e.pointerId));
+sphereCanvas.addEventListener("pointermove", (e) => {
+  if (!sphereCanvas.hasPointerCapture(e.pointerId)) return;
+  const perPixel = sphereView.fov / sphereCanvas.clientHeight; // the scene follows the pointer
+  turnSphere(-e.movementX * perPixel, e.movementY * perPixel);
+});
+sphereCanvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  turnSphere(0, 0, e.deltaY > 0 ? 1.1 : 1 / 1.1);
+}, { passive: false });
+sphereCanvas.addEventListener("keydown", (e) => {
+  const move = {
+    ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1],
+    "+": [0, 0, 1 / 1.1], "-": [0, 0, 1.1],
+  }[e.key];
+  if (!move) return;
+  e.preventDefault();
+  turnSphere(...move);
 });
 
 /* ---------------------------------------------------------------------- */
