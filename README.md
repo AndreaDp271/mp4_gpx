@@ -127,6 +127,8 @@ un GPX esterno associato manualmente. Due strade, entrambe coperte da questo str
 - L'incorporazione CAMM non supporta gli MP4 frammentati né i file troncati: l'app lo segnala.
 - Gli strumenti video conservano solo la traccia video e quella audio principali: eventuali tracce
   dati (es. telemetria GoPro) vanno perse, quindi vanno usati prima di incorporare il GPS.
+- Anche i metadati dei video 360° vanno persi con gli strumenti video (la pagina avvisa); ritaglio del
+  GPX, correzione dell'orario e incorporazione CAMM invece li conservano.
 - L'orario scritto nel file ha precisione di un secondo (limite del formato MP4). Usando il video
   elaborato direttamente nella pagina, l'inizio resta invece esatto al millisecondo.
 - Pensato per file MP4 (ISO Base Media File Format). Altri contenitori (MOV è generalmente

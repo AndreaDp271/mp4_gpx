@@ -139,6 +139,25 @@ try {
   assert(Buffer.from(late.bytes).includes("elst"));
   await save("camm-late.mp4", late);
 
+  // --- 360° videos get a warning in the tools: XMP uuid box (V1) and sv3d in stsd (V2)
+  assert(await page.isHidden("#sphericalWarning"));
+  const box = (type, content) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(8 + content.length);
+    head.write(type, 4, "latin1");
+    return Buffer.concat([head, content]);
+  };
+  const spherical = Buffer.concat([normal, box("uuid", Buffer.from("ffcc8263f8554a938814587a02521fdd", "hex"))]);
+  const moovAt = spherical.lastIndexOf("moov") - 4; // moov is the last box, so it can simply grow
+  assert.equal(moovAt + normal.readUInt32BE(moovAt), normal.length);
+  spherical.writeUInt32BE(spherical.length - moovAt, moovAt);
+  await setVideo(spherical);
+  await page.waitForSelector("#sphericalWarning", { state: "visible" });
+  await setVideo(normal);
+  assert(await page.isHidden("#sphericalWarning"), "gone with an ordinary video");
+  const stsd = box("stsd", Buffer.concat([Buffer.alloc(8), box("hvc1", box("sv3d", Buffer.alloc(0)))]));
+  assert(await page.evaluate((b) => parseMoovBuffer(new Uint8Array(b).buffer).spherical, [...stsd]));
+
   // --- video tools: crop the sides, trim, mute
   await setVideo(normal);
   await page.fill("#crop-left", "22");

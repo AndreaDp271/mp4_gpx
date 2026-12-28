@@ -39,6 +39,7 @@ const I18N = {
     tools: {
       title: "Strumenti video (facoltativi)",
       hint: "Ritaglia i lati dell'inquadratura, accorcia il video o togli l'audio. La zona scurita nell'anteprima qui sopra è quella che verrà eliminata. Il video viene ricodificato sul tuo computer: può volerci parecchio per file lunghi. Usa questi strumenti prima di incorporare il GPS: le tracce dati già presenti nel video (es. telemetria GoPro) vanno perse.",
+      spherical: "Questo è un video 360°: gli strumenti qui sotto eliminano i metadati 360 e il risultato verrebbe riprodotto come un normale video piatto. Per tagliarlo usa il software della fotocamera (es. Insta360 Studio) prima dell'esportazione. Ritaglio del GPX, correzione dell'orario e incorporazione del GPS funzionano invece normalmente.",
       left: "Taglia a sinistra", right: "Taglia a destra", top: "Taglia sopra", bottom: "Taglia sotto",
       trimStart: "Inizia da (secondi o mm:ss)", trimEnd: "Finisci a (secondi o mm:ss)",
       useCurrent: "Usa il punto attuale del video",
@@ -160,6 +161,7 @@ const I18N = {
     tools: {
       title: "Video tools (optional)",
       hint: "Crop the sides of the frame, shorten the video, or remove the audio. The darkened area in the preview above is what gets removed. The video is re-encoded on your computer, which can take a while for long files. Use these tools before embedding GPS: data tracks already in the video (e.g. GoPro telemetry) are lost.",
+      spherical: "This is a 360° video: the tools below strip its 360 metadata, so the result would play as an ordinary flat video. To trim it, use the camera's own software (e.g. Insta360 Studio) before exporting. Cropping the GPX, fixing the timestamp and embedding GPS all work normally.",
       left: "Crop left", right: "Crop right", top: "Crop top", bottom: "Crop bottom",
       trimStart: "Start at (seconds or mm:ss)", trimEnd: "End at (seconds or mm:ss)",
       useCurrent: "Use the video's current position",
@@ -481,11 +483,22 @@ function walkBoxes(dv, start, end, onBox) {
   }
 }
 
-/** Parses an in-memory `moov` buffer and extracts mvhd + any non-zero edit-list offsets. */
+/** 360° metadata: an `sv3d` box in the sample description (Spherical Video V2) or Google's XMP `uuid` box (V1). */
+function isSphericalBox(dv, box) {
+  const start = box.offset + box.headerLen;
+  const end = box.offset + box.size;
+  if (box.type === "uuid") return start + 4 <= end && dv.getUint32(start) === 0xffcc8263;
+  if (box.type !== "stsd") return false;
+  for (let p = start; p + 4 <= end; p++) if (dv.getUint32(p) === 0x73763364) return true; // "sv3d"
+  return false;
+}
+
+/** Parses an in-memory `moov` buffer and extracts mvhd, any non-zero edit-list offsets and whether the video is 360°. */
 function parseMoovBuffer(buf) {
   const dv = new DataView(buf);
   let mvhd = null;
   const editOffsets = [];
+  let spherical = false;
 
   function walkRecursive(start, end) {
     walkBoxes(dv, start, end, (box) => {
@@ -496,6 +509,8 @@ function parseMoovBuffer(buf) {
           const off = parseElstFirstOffset(dv, box.offset, box.headerLen);
           if (off !== 0) editOffsets.push(off);
         } catch (e) { /* ignore malformed elst */ }
+      } else if (box.offset + box.size <= end && isSphericalBox(dv, box)) {
+        spherical = true;
       }
       if (CONTAINER_TYPES.has(box.type)) {
         walkRecursive(box.offset + box.headerLen, box.offset + box.size);
@@ -504,7 +519,7 @@ function parseMoovBuffer(buf) {
   }
 
   walkRecursive(0, buf.byteLength);
-  return { mvhd, editOffsets };
+  return { mvhd, editOffsets, spherical };
 }
 
 /** Tries to pull a YYYYMMDDHHMMSS timestamp out of a camera filename (DJI/GoPro style). */
@@ -521,12 +536,12 @@ async function analyzeVideo(file) {
     throw new Error(t("error.moovNotFoundAnalyze"));
   }
   const moovBuf = await readSlice(file, moovBox.offset, moovBox.size);
-  const { mvhd, editOffsets } = parseMoovBuffer(moovBuf);
+  const { mvhd, editOffsets, spherical } = parseMoovBuffer(moovBuf);
   if (mvhd) {
     // Absolute offset in the original file where creation_time lives, for in-place patching.
     mvhd.creationTimeFileOffset = moovBox.offset + mvhd.creationTimeOffset;
   }
-  return { mvhd, editOffsets, filenameCandidate: filenameCandidate(file.name) };
+  return { mvhd, editOffsets, spherical, filenameCandidate: filenameCandidate(file.name) };
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1363,6 +1378,7 @@ async function loadVideo(file, knownStart) {
   durationInput.value = "";
   clearExports();
   resetTools();
+  sphericalWarning.hidden = true;
 
   if (currentVideoObjectUrl) URL.revokeObjectURL(currentVideoObjectUrl);
   currentVideoObjectUrl = URL.createObjectURL(file);
@@ -1373,9 +1389,10 @@ async function loadVideo(file, knownStart) {
   toolsSection.hidden = false;
 
   try {
-    const { mvhd, editOffsets, filenameCandidate: c } = await analyzeVideo(file);
+    const { mvhd, editOffsets, spherical, filenameCandidate: c } = await analyzeVideo(file);
     if (currentVideoFile !== file) return; // another video was picked meanwhile
     currentVideoMvhd = mvhd;
+    sphericalWarning.hidden = !spherical;
     const start = knownStart || (mvhd && mvhd.creationDate);
     if (start) startInput.value = formatIso(start);
 
@@ -1602,6 +1619,7 @@ embedBtn.addEventListener("click", async () => {
 /* ---------------------------------------------------------------------- */
 
 const toolsSection = document.getElementById("step-tools");
+const sphericalWarning = document.getElementById("sphericalWarning");
 const cropOverlay = document.getElementById("cropOverlay");
 const cropSliders = Object.fromEntries(
   ["left", "right", "top", "bottom"].map((side) => [side, document.getElementById(`crop-${side}`)])
